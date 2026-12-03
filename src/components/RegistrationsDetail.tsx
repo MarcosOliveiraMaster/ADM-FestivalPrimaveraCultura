@@ -42,7 +42,7 @@ export async function RegistrationsDetail({ id, kinds, back }: { id: string; kin
             {profile.role === "admin" && <a href={`/comunicados?publico=${kind === "capacitacao" ? "capacitacao" : "evento"}:${page.id}`} className="adm-btn-secondary"><Mail size={16} /> Mensagem aos inscritos</a>}
             <ResendButton kind={kind} pageId={page.id} pending={list.filter((r) => !r.email_sent_at).length} />
             <a href={`/paginas/${page.id}`} className="adm-btn-secondary"><Pencil size={16} /> Editar página</a>
-            <a href={`/capacitacoes/csv?page=${page.id}`} className="adm-btn-secondary"><Download size={16} /> CSV</a>
+            <a href={`${kind === "capacitacao" ? "/capacitacoes" : "/participantes"}/csv?page=${page.id}`} className="adm-btn-secondary"><Download size={16} /> CSV</a>
           </>
         }
       />

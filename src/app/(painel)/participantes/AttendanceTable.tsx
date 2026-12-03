@@ -73,7 +73,7 @@ export function AttendanceTable({ rows, kind, isAdmin, siteUrl, cert }: { rows: 
       setNotice(null);
       const r = await fn();
       setError(r.ok ? null : r.error ?? "Erro");
-      if (r.sent || r.failed) setNotice(`${r.sent ?? 0} certificado(s) enviado(s) por e-mail${r.failed ? ` · ${r.failed} com falha` : ""}.`);
+      if (r.sent || r.failed) setNotice(`${r.sent ?? 0} certificado(s) enviado(s) por e-mail${r.failed ? ` · ${r.failed} com falha` : ""}.${r.ok && r.error ? ` ${r.error}` : ""}`);
       router.refresh();
     });
 
@@ -115,7 +115,11 @@ export function AttendanceTable({ rows, kind, isAdmin, siteUrl, cert }: { rows: 
               <tr key={r.id}>
                 <td>
                   <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" className="h-5 w-5 accent-brand-500" checked={r.attended} disabled={busy} onChange={(e) => run(() => setAttendance([r.id], e.target.checked, kind, auto))} />
+                    <input type="checkbox" className="h-5 w-5 accent-brand-500" checked={r.attended} disabled={busy} onChange={(e) => {
+                        const on = e.target.checked;
+                        if (!on && r.certificate_sent_at && !confirm(`Desmarcar a presença de ${r.name}? O link do certificado já enviado por e-mail deixa de funcionar.`)) return;
+                        run(() => setAttendance([r.id], on, kind, auto));
+                      }} />
                     {r.attended ? "Presente" : "—"}
                   </label>
                 </td>

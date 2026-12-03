@@ -48,7 +48,6 @@ export const BLOCK_LIBRARY: { type: BlockType; label: string; description: strin
   { type: "video", label: "Vídeo", description: "YouTube, Vimeo ou Instagram", group: "Mídia" },
   { type: "logos", label: "Logos / patrocinadores", description: "Grade de logos com links", group: "Mídia" },
   { type: "eventinfo", label: "Data, hora e local", description: "Agenda, endereço e mapa", group: "Evento" },
-  { type: "registration", label: "Inscrição no evento", description: "Nome, e-mail, telefone e CPF, sem login, com confirmação por e-mail", group: "Evento" },
   { type: "training", label: "Formulário de inscrição", description: "Nome, e-mail, telefone e CPF, sem login, com confirmação por e-mail", group: "Evento" },
   { type: "form", label: "Formulário de interesse", description: "Coleta interessados", group: "Evento" },
   { type: "schedule", label: "Programação automática", description: "Lista os eventos publicados", group: "Evento" },
@@ -59,7 +58,7 @@ export const BLOCK_LIBRARY: { type: BlockType; label: string; description: strin
 ];
 
 export function blockLabel(type: BlockType) {
-  return BLOCK_LIBRARY.find((b) => b.type === type)?.label ?? type;
+  return BLOCK_LIBRARY.find((b) => b.type === type)?.label ?? (type === "registration" ? "Inscrição no evento (antigo)" : type);
 }
 
 export const BLOCK_DEFAULTS: { [K in BlockType]: () => BlockMap[K] } = {
