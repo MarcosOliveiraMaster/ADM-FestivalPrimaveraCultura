@@ -192,7 +192,7 @@ export function CardMaker({ props: p, preview, eventTitle }: { props: CardMakerP
     try {
       const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, "image/png"));
       if (!blob) throw new Error();
-      const file = `eu-vou-${slug(eventTitle || "festival") || "festival"}-${slug(name.trim()) || "card"}.png`;
+      const file = `${["eu-vou", slug(eventTitle || "").replace(/^eu-vou-?/, ""), slug(name.trim()) || "card"].filter(Boolean).join("-")}.png`;
       const canShare = typeof navigator !== "undefined" && !!navigator.canShare && navigator.canShare({ files: [new File([blob], file, { type: "image/png" })] });
       setGenerated((old) => {
         if (old) URL.revokeObjectURL(old.url);
