@@ -198,7 +198,7 @@ export function CardMaker({ props: p, preview, eventTitle }: { props: CardMakerP
         if (old) URL.revokeObjectURL(old.url);
         return { key, url: URL.createObjectURL(blob), blob, file, canShare };
       });
-      setTimeout(() => outRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 50);
+      setTimeout(() => outRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
     } catch {
       setPhotoMsg("Não foi possível gerar a imagem neste navegador. Tente outro navegador.");
     } finally {
@@ -236,6 +236,22 @@ export function CardMaker({ props: p, preview, eventTitle }: { props: CardMakerP
           )}
         </div>
         {artError && <p className="text-sm font-semibold text-red-700" role="alert">Não foi possível carregar a arte do card.{preview ? " Use uma imagem enviada para a Mídia (o Google Drive não permite gerar a imagem)." : ""}</p>}
+        {result && (
+          <div ref={outRef} className="fp-cardmaker-out flex flex-col items-center gap-3 text-center">
+            <div className="fp-heading fp-h3">Card pronto!</div>
+            {result.canShare && (
+              <button type="button" onClick={share} data-track="card-eu-vou:compartilhar" className="fp-btn fp-btn-secondary w-full">Compartilhar nos Stories</button>
+            )}
+            <a href={result.url} download={result.file} data-track="card-eu-vou:baixar" className="fp-btn fp-btn-primary w-full">Baixar imagem</a>
+            {/* A imagem gerada fica guardada (baixar/compartilhar) e só aparece se o download não funcionar. */}
+            <details className="fp-cardmaker-fallback w-full text-sm">
+              <summary>O download não funcionou?</summary>
+              <p className="mt-2 opacity-75">Toque e segure a imagem abaixo e escolha “Salvar imagem”.</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={result.url} alt="Seu card Eu Vou" className="mx-auto mt-2 w-full max-w-60 rounded-xl shadow-md" />
+            </details>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-4">
@@ -271,18 +287,6 @@ export function CardMaker({ props: p, preview, eventTitle }: { props: CardMakerP
           {p.handle && <p className="text-sm opacity-75">Poste nos Stories e marque <b>{p.handle}</b>.</p>}
         </div>
 
-        {result && (
-          <div ref={outRef} className="fp-card flex flex-col items-center gap-3 text-center">
-            <div className="fp-heading fp-h3">Card pronto!</div>
-            {result.canShare && (
-              <button type="button" onClick={share} data-track="card-eu-vou:compartilhar" className="fp-btn fp-btn-secondary w-full">Compartilhar nos Stories</button>
-            )}
-            <a href={result.url} download={result.file} data-track="card-eu-vou:baixar" className="fp-btn fp-btn-primary w-full">Baixar imagem</a>
-            <p className="text-sm opacity-70">Se o download não abrir, segure a imagem e toque em “Salvar imagem”.</p>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={result.url} alt="Seu card Eu Vou" className="w-full max-w-60 rounded-xl shadow-md" />
-          </div>
-        )}
         <p className="text-xs opacity-60">Sua foto não é enviada para nenhum servidor: o card é montado no seu próprio aparelho.</p>
       </div>
     </div>

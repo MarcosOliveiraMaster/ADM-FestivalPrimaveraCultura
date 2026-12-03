@@ -118,3 +118,5 @@
 .fp-form .fp-cardmaker-drop:hover, .fp-form .fp-cardmaker-drop:focus-within { border-color: var(--fp-primary); }
 .fp-cardmaker-thumb { width: 3.4rem; height: 3.4rem; flex: none; border-radius: 50%; background: #fdefd6 center / cover; border: 3px solid var(--fp-primary); }
 .fp-form input.fp-cardmaker-range { padding: 0; border: 0; background: transparent; accent-color: var(--fp-primary); height: 2rem; }
+.fp-cardmaker-out { width: min(100%, 380px); }
+.fp-cardmaker-fallback summary { cursor: pointer; opacity: .75; text-decoration: underline; text-underline-offset: 3px; }
