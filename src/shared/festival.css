@@ -106,3 +106,15 @@
 .fp-carousel-dots button[aria-current="true"] { background: #fff; width: 1.6rem; }
 .fp-carousel-dots .fp-carousel-pause { width: auto; height: auto; background: rgb(0 0 0 / .35); color: #fff; font-size: .65rem; padding: .25rem .5rem; margin-left: .25rem; }
 @media (prefers-reduced-motion: reduce) { .fp-carousel-slide { transition: none; transform: none; } }
+/* Card "Eu Vou" (Stories) */
+.fp-cardmaker-frame { position: relative; width: min(100%, 380px); aspect-ratio: 9 / 16; overflow: hidden; border-radius: 1.25rem; background: #3f1442; box-shadow: 0 30px 70px -24px rgb(0 0 0 / .55), 0 0 0 3px var(--fp-primary); }
+.fp-cardmaker-frame canvas { display: block; width: 100%; height: 100%; }
+.fp-cardmaker-hit { position: absolute; border-radius: 50%; touch-action: none; cursor: grab; }
+.fp-cardmaker-hit:active { cursor: grabbing; }
+.fp-cardmaker-hit:hover { box-shadow: 0 0 0 4px color-mix(in srgb, var(--fp-secondary) 60%, transparent); }
+.fp-cardmaker-step { display: flex; align-items: center; gap: .6rem; font-family: var(--fp-font-heading); font-weight: var(--fp-heading-weight, 700); font-size: 1.15rem; text-transform: uppercase; letter-spacing: .02em; }
+.fp-cardmaker-step span { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; flex: none; border-radius: 50%; background: var(--fp-primary); color: #fff; font-size: 1rem; }
+.fp-form .fp-cardmaker-drop { position: relative; flex-direction: row; align-items: center; gap: .9rem; min-height: 4.25rem; padding: .85rem; border: 2px dashed rgb(0 0 0 / .18); border-radius: 1rem; cursor: pointer; }
+.fp-form .fp-cardmaker-drop:hover, .fp-form .fp-cardmaker-drop:focus-within { border-color: var(--fp-primary); }
+.fp-cardmaker-thumb { width: 3.4rem; height: 3.4rem; flex: none; border-radius: 50%; background: #fdefd6 center / cover; border: 3px solid var(--fp-primary); }
+.fp-form input.fp-cardmaker-range { padding: 0; border: 0; background: transparent; accent-color: var(--fp-primary); height: 2rem; }
