@@ -14,11 +14,27 @@ export interface CertResult {
   failed?: number;
 }
 
-/** Marca/desmarca presença (libera ou bloqueia o certificado). Com `send`, já envia o certificado por e-mail. */
+/** Lote por chamada da função enviar-certificado (ela aceita até 100). */
+const CERT_BATCH = 50;
+/** Máximo de envios pendentes buscados de uma vez ("enviar para todos os presentes"). */
+const CERT_MAX = 1000;
+
+/** Inscrições cujo evento ainda não começou: presença e certificado só depois do início. */
+async function notStarted(supabase: Awaited<ReturnType<typeof requireStaff>>["supabase"], ids: string[]) {
+  const { data } = await supabase.from("training_registrations").select("id, pages(starts_at)").in("id", ids);
+  const now = Date.now();
+  return ((data ?? []) as unknown as { id: string; pages: { starts_at: string | null } | null }[]).filter((r) => r.pages?.starts_at && new Date(r.pages.starts_at).getTime() > now).length;
+}
+
+/**
+ * Marca/desmarca presença (libera ou bloqueia o certificado). Com `send`, já envia o certificado por e-mail.
+ * Não permite marcar presença antes do início do evento. Desmarcar invalida o link já enviado.
+ */
 export async function setAttendance(ids: string[], attended: boolean, kind: RegKind = "evento", send = false): Promise<CertResult> {
   const { supabase } = await requireStaff();
   if (!ids.length) return { ok: true };
-  const { error } = await supabase.from(TABLE[kind]).update({ attended }).in("id", ids);
+  if (attended && (await notStarted(supabase, ids))) return { ok: false, error: "O evento ainda não começou: a presença só pode ser marcada a partir do horário de início." };
+  const { error } = await supabase.from(TABLE[kind]).update(attended ? { attended } : { attended, certificate_sent_at: null }).in("id", ids);
   if (error) return { ok: false, error: error.message };
   revalidatePath(PATH[kind], "layout");
   if (attended && send) return sendCertificates(kind, ids);
@@ -33,14 +49,15 @@ export async function sendCertificates(kind: RegKind, ids?: string[], pageId?: s
   const { supabase } = await requireStaff();
   let list = ids ?? [];
   if (!ids && pageId) {
-    const { data } = await supabase.from(TABLE[kind]).select("id").eq("page_id", pageId).eq("attended", true).is("certificate_sent_at", null).limit(1000);
+    const { data } = await supabase.from(TABLE[kind]).select("id").eq("page_id", pageId).eq("attended", true).is("certificate_sent_at", null).limit(CERT_MAX);
     list = (data ?? []).map((r) => r.id as string);
   }
   if (!list.length) return { ok: true, sent: 0, failed: 0 };
+  if (await notStarted(supabase, list)) return { ok: false, error: "O evento ainda não começou: os certificados só podem ser enviados a partir do horário de início." };
   let sent = 0;
   let failed = 0;
-  for (let i = 0; i < list.length; i += 50) {
-    const { data, error } = await supabase.functions.invoke("enviar-certificado", { body: { kind, ids: list.slice(i, i + 50) } });
+  for (let i = 0; i < list.length; i += CERT_BATCH) {
+    const { data, error } = await supabase.functions.invoke("enviar-certificado", { body: { kind, ids: list.slice(i, i + CERT_BATCH) } });
     if (error) {
       let msg = error.message;
       try {
@@ -54,6 +71,7 @@ export async function sendCertificates(kind: RegKind, ids?: string[], pageId?: s
     failed += data?.failed ?? 0;
   }
   revalidatePath(PATH[kind], "layout");
+  if (list.length === CERT_MAX && !ids) return { ok: true, sent, failed, error: `Enviados os primeiros ${CERT_MAX}. Clique de novo para continuar.` };
   return { ok: true, sent, failed };
 }
 

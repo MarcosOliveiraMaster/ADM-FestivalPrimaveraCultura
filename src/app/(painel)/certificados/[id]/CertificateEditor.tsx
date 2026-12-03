@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlignCenter, AlignLeft, AlignRight, Copy, Download, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
+import { AlertTriangle, AlignCenter, AlignLeft, AlignRight, Copy, Download, Move, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
 import type { Theme } from "@/shared/types";
 import { FONT_CATALOG, googleFontsHref, resolveTheme } from "@/shared/theme";
 import {
@@ -9,9 +9,12 @@ import {
   SAMPLE_VALUES,
   certValues,
   defaultCertTemplate,
+  isOnPage,
   newCertBlock,
   normalizeTemplate,
+  restorePositions,
   templateFonts,
+  templateIssues,
   type CertBlock,
   type CertEvent,
   type CertTemplate,
@@ -24,6 +27,9 @@ import { saveCertificateTemplate } from "@/app/(painel)/participantes/actions";
 
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const round = (n: number) => Math.round(n * 10) / 10;
+// Limites de posição: tudo começa dentro da folha (até 94%, para o próprio texto caber).
+const posX = (n: number) => round(clamp(n, -5, 94));
+const posY = (n: number) => round(clamp(n, 0, 94));
 
 /** Editor visual do modelo de certificado: fundo, textos arrastáveis com variáveis e QR code. */
 export function CertificateEditor({
@@ -99,8 +105,8 @@ export function CertificateEditor({
     const d = drag.current;
     if (!d || !canvas.current) return;
     const rect = canvas.current.getBoundingClientRect();
-    const x = round(clamp(((e.clientX - rect.left) / rect.width) * 100 - d.dx, -5, 100));
-    const y = round(clamp(((e.clientY - rect.top) / rect.height) * 100 - d.dy, -5, 100));
+    const x = posX(((e.clientX - rect.left) / rect.width) * 100 - d.dx);
+    const y = posY(((e.clientY - rect.top) / rect.height) * 100 - d.dy);
     if (d.id === "qr") update({ qr: { ...t.qr, x, y } });
     else updateBlock(d.id, { x, y });
   }
@@ -126,7 +132,24 @@ export function CertificateEditor({
     });
   }
 
+  const issues = templateIssues(t);
+  const offPage = t.blocks.filter((b) => !isOnPage(b)).length + (t.qr.enabled && !isOnPage(t.qr) ? 1 : 0);
+
+  /** Traz de volta para a folha os textos e o QR que ficaram fora (empilhados no meio, para reposicionar). */
+  function bringBack() {
+    setT((x) => {
+      let n = 0;
+      return {
+        ...x,
+        blocks: x.blocks.map((b) => (isOnPage(b) ? b : { ...b, x: posX(b.x), y: posY(30 + 8 * n++) })),
+        qr: x.qr.enabled && !isOnPage(x.qr) ? { ...x.qr, x: posX(x.qr.x), y: 70 } : x.qr,
+      };
+    });
+    setDirty(true);
+  }
+
   function save(template: CertTemplate | null, label: string) {
+    if (template && issues.length && !confirm(`O modelo tem problemas:\n\n• ${issues.join("\n• ")}\n\nSalvar mesmo assim?`)) return;
     start(async () => {
       const r = await saveCertificateTemplate(target, template);
       setMsg(r.ok ? { ok: true, text: label } : { ok: false, text: r.error });
@@ -165,6 +188,18 @@ export function CertificateEditor({
           <button
             type="button"
             className="adm-btn-ghost"
+            title="Move todos os textos e o QR code para as posições originais, mantendo conteúdo, fontes, cores e fundo deste modelo."
+            onClick={() => {
+              if (!confirm("Mover todos os textos e o QR code para as posições originais? Conteúdo, fontes, cores e fundo deste modelo são mantidos.")) return;
+              setT((x) => restorePositions(x));
+              setDirty(true);
+            }}
+          >
+            <Move size={16} /> Restaurar posições
+          </button>
+          <button
+            type="button"
+            className="adm-btn-ghost"
             onClick={() => {
               if (!confirm("Voltar ao modelo inicial do festival? As mudanças não salvas serão perdidas.")) return;
               setT(defaultCertTemplate(primary));
@@ -193,6 +228,19 @@ export function CertificateEditor({
               <Segmented label="" value={preview} onChange={setPreview} options={[["exemplo", "Dados de exemplo"], ["variaveis", "Ver variáveis"]]} />
             </div>
           </div>
+          {issues.length > 0 && (
+            <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              <div className="flex items-center gap-2 font-semibold"><AlertTriangle size={16} /> Revise o modelo antes de emitir certificados</div>
+              <ul className="list-disc pl-5">
+                {issues.map((i) => <li key={i}>{i}</li>)}
+              </ul>
+              {offPage > 0 && (
+                <button type="button" className="adm-btn-secondary adm-btn-sm self-start" onClick={bringBack}>
+                  Trazer {offPage} item(ns) de volta para a folha
+                </button>
+              )}
+            </div>
+          )}
           <div ref={canvas} className="overflow-hidden rounded-lg shadow-lg ring-1 ring-zinc-200" onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
             <CertificateView template={t} values={values} qr={qr} theme={theme} edit={{ selected: sel, onPointerDown }} />
           </div>
@@ -233,11 +281,11 @@ export function CertificateEditor({
             </div>
             <div className="flex flex-wrap gap-1">
               {t.blocks.map((b, i) => (
-                <button key={b.id} type="button" onClick={() => setSel(b.id)} className={`max-w-full truncate rounded-md border px-2 py-1 text-xs ${sel === b.id ? "border-brand-500 bg-brand-50 text-brand-700" : "border-zinc-200 hover:border-zinc-400"}`}>
+                <button key={b.id} type="button" onClick={() => setSel(b.id)} title={isOnPage(b) ? undefined : "Fora da folha: não aparece no certificado"} className={`max-w-full truncate rounded-md border px-2 py-1 text-xs ${sel === b.id ? "border-brand-500 bg-brand-50 text-brand-700" : isOnPage(b) ? "border-zinc-200 hover:border-zinc-400" : "border-red-300 bg-red-50 text-red-700 line-through"}`}>
                   {b.text.replace(/\s+/g, " ").slice(0, 22) || `Texto ${i + 1}`}
                 </button>
               ))}
-              <button type="button" onClick={() => setSel("qr")} className={`rounded-md border px-2 py-1 text-xs ${sel === "qr" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-zinc-200 hover:border-zinc-400"}`}>QR code</button>
+              <button type="button" onClick={() => setSel("qr")} className={`rounded-md border px-2 py-1 text-xs ${sel === "qr" ? "border-brand-500 bg-brand-50 text-brand-700" : t.qr.enabled && !isOnPage(t.qr) ? "border-red-300 bg-red-50 text-red-700 line-through" : "border-zinc-200 hover:border-zinc-400"}`}>QR code</button>
             </div>
           </section>
 
@@ -273,15 +321,15 @@ export function CertificateEditor({
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <NumberField label="Posição X (%)" value={block.x} onChange={(v) => updateBlock(block.id, { x: round(v) })} />
-                <NumberField label="Posição Y (%)" value={block.y} onChange={(v) => updateBlock(block.id, { y: round(v) })} />
+                <NumberField label="Posição X (%)" value={block.x} min={-5} max={94} onChange={(v) => updateBlock(block.id, { x: posX(v) })} />
+                <NumberField label="Posição Y (%)" value={block.y} min={0} max={94} onChange={(v) => updateBlock(block.id, { y: posY(v) })} />
               </div>
               <div className="flex justify-between gap-2 pt-1">
                 <button
                   type="button"
                   className="adm-btn-ghost adm-btn-sm"
                   onClick={() => {
-                    const b = { ...block, id: newCertBlock().id, y: clamp(block.y + 6, 0, 95) };
+                    const b = { ...block, id: newCertBlock().id, y: posY(block.y + 6) };
                     update({ blocks: [...t.blocks, b] });
                     setSel(b.id);
                   }}
@@ -312,8 +360,8 @@ export function CertificateEditor({
                 <input value={t.qr.label ?? ""} onChange={(e) => update({ qr: { ...t.qr, label: e.target.value } })} className="adm-input" placeholder="Valide aqui" />
               </label>
               <div className="grid grid-cols-2 gap-3">
-                <NumberField label="Posição X (%)" value={t.qr.x} onChange={(v) => update({ qr: { ...t.qr, x: round(v) } })} />
-                <NumberField label="Posição Y (%)" value={t.qr.y} onChange={(v) => update({ qr: { ...t.qr, y: round(v) } })} />
+                <NumberField label="Posição X (%)" value={t.qr.x} min={-5} max={94} onChange={(v) => update({ qr: { ...t.qr, x: posX(v) } })} />
+                <NumberField label="Posição Y (%)" value={t.qr.y} min={0} max={94} onChange={(v) => update({ qr: { ...t.qr, y: posY(v) } })} />
               </div>
             </section>
           )}

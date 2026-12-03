@@ -88,6 +88,24 @@ export function normalizeTemplate(t: Partial<CertTemplate> | null | undefined, p
   return { ...base, ...t, qr: { ...base.qr, ...(t.qr ?? {}) }, blocks: t.blocks.map((b) => ({ ...newCertBlock(), ...b })) };
 }
 
+/**
+ * Volta textos e QR às posições originais do modelo padrão, sem mexer em conteúdo,
+ * fontes, cores ou fundo. Textos criados depois (sem posição original) ficam empilhados no meio.
+ */
+export function restorePositions(t: CertTemplate): CertTemplate {
+  const base = defaultCertTemplate();
+  const orig = new Map(base.blocks.map((b) => [b.id, b]));
+  let n = 0;
+  return {
+    ...t,
+    blocks: t.blocks.map((b) => {
+      const o = orig.get(b.id);
+      return o ? { ...b, x: o.x, y: o.y, w: o.w } : { ...b, x: 20, y: Math.min(30 + 8 * n++, 90), w: 60 };
+    }),
+    qr: { ...t.qr, x: base.qr.x, y: base.qr.y, size: base.qr.size },
+  };
+}
+
 export interface CertPerson {
   name: string;
   cpf?: string | null;
@@ -143,7 +161,7 @@ export function certValues(person: CertPerson, event: CertEvent, festival: strin
   const hours = event.hours != null && Number(event.hours) > 0 ? String(Number(event.hours)).replace(".", ",") : "";
   return {
     nome: person.name?.trim() ?? "",
-    cpf: formatCpf(person.cpf),
+    cpf: person.cpf?.includes("*") ? person.cpf : formatCpf(person.cpf), // a página pública recebe o CPF já mascarado
     email: person.email ?? "",
     telefone: person.phone ?? "",
     evento: event.title ?? "",
@@ -153,6 +171,30 @@ export function certValues(person: CertPerson, event: CertEvent, festival: strin
     codigo: (person.code ?? "").toUpperCase(),
     festival,
   };
+}
+
+/** O bloco (ou o QR) começa dentro da folha? Fora disso ele some do certificado e do PDF. */
+export function isOnPage(pos: { x: number; y: number }) {
+  return pos.x >= -5 && pos.x < 95 && pos.y >= 0 && pos.y < 95;
+}
+
+const usesVar = (text: string, key: string) => new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`, "i").test(text);
+
+/** Problemas do modelo que impedem um certificado completo e validável (avisos do editor). */
+export function templateIssues(t: CertTemplate): string[] {
+  const out: string[] = [];
+  const label = (b: CertBlock) => `"${b.text.replace(/\s+/g, " ").trim().slice(0, 24) || "(vazio)"}"`;
+  const off = t.blocks.filter((b) => !isOnPage(b));
+  if (off.length) out.push(`${off.length} texto(s) fora da folha, que não aparecem no certificado: ${off.map(label).join(", ")}.`);
+  const empty = t.blocks.filter((b) => !b.text.trim());
+  if (empty.length) out.push(`${empty.length} texto(s) vazio(s).`);
+  if (t.blocks.some((b) => b.text.trim() === "Novo texto")) out.push('Há um texto "Novo texto" esquecido no modelo.');
+  const visible = t.blocks.filter(isOnPage);
+  if (!visible.some((b) => usesVar(b.text, "nome"))) out.push("Nenhum texto visível mostra o nome ({{nome}}).");
+  const qrOk = t.qr.enabled && isOnPage(t.qr);
+  if (t.qr.enabled && !isOnPage(t.qr)) out.push("O QR code está fora da folha.");
+  if (!qrOk && !visible.some((b) => usesVar(b.text, "codigo"))) out.push("Sem QR code nem {{codigo}} visíveis, o certificado impresso não pode ser validado.");
+  return out;
 }
 
 export const SAMPLE_VALUES: Record<string, string> = Object.fromEntries(CERT_VARIABLES.map((v) => [v.key, v.sample]));
