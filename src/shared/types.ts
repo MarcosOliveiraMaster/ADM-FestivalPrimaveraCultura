@@ -90,6 +90,24 @@ export interface TrainingFormProps { title?: string; intro?: string; buttonLabel
 /** Notícias: só título, subtítulo e imagem; o clique leva ao link externo da matéria. */
 export interface NewsProps { items: NewsItem[]; columns: 2 | 3; featured?: boolean }
 export interface LogosProps { title?: string; items: { url: string; name?: string; link?: string }[]; grayscale?: boolean }
+/**
+ * Card "Eu Vou" para os Stories: o visitante coloca a foto e o nome sobre a arte do evento
+ * e baixa/compartilha a imagem. Tudo é montado no navegador (a foto não é enviada).
+ * Posições em pixels na escala da arte (1080×1920).
+ */
+export interface CardMakerProps {
+  /** Arte 1080×1920 (9:16) com o círculo da foto transparente. Vazio = arte padrão do festival. */
+  art?: string;
+  title?: string;
+  intro?: string;
+  /** Perfil a marcar nos Stories (ex.: @fest.primaveracultural). */
+  handle?: string;
+  buttonLabel?: string;
+  /** Centro e raio do círculo da foto. */
+  photo: { x: number; y: number; r: number };
+  /** Centro, largura máxima, tamanho máximo da letra e cor do nome. */
+  name: { x: number; y: number; w: number; size: number; color: string };
+}
 export interface SpacerProps { size: "sm" | "md" | "lg" }
 export interface DividerProps { style: "line" | "dots" | "flower" | "wave" } // "flower" = ícone da marca
 
@@ -110,6 +128,7 @@ export type BlockMap = {
   registration: RegistrationProps;
   training: TrainingFormProps;
   logos: LogosProps;
+  cardmaker: CardMakerProps;
   spacer: SpacerProps;
   divider: DividerProps;
 };

@@ -8,6 +8,7 @@ import { BrandIcon } from "./BrandIcon";
 import { FramedImage } from "./FramedImage";
 import { Wave } from "./Wave";
 import { TrainingForm } from "./TrainingForm";
+import { CardMaker } from "./CardMaker";
 import { pagePath } from "../areas";
 
 const TXT_ALIGN = { left: "text-left", center: "text-center", right: "text-right" } as const;
@@ -133,6 +134,8 @@ export function BlockView({ block, ctx }: { block: Block; ctx: RenderContext }) 
       return <TrainingForm props={{ title: block.props.title, intro: block.props.intro, buttonLabel: block.props.buttonLabel }} pageId={ctx.pageId} preview={ctx.mode === "preview"} />;
     case "training":
       return <TrainingForm props={block.props} pageId={ctx.pageId} preview={ctx.mode === "preview"} />;
+    case "cardmaker":
+      return <CardMaker props={block.props} preview={ctx.mode === "preview"} eventTitle={ctx.page?.title} />;
     case "form":
       return <InterestForm props={block.props} pageId={ctx.pageId} preview={ctx.mode === "preview"} events={ctx.events} iconUrl={ctx.settings.brand.icon_url} />;
     case "schedule": {

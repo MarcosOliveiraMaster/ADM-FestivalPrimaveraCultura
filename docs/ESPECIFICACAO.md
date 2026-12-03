@@ -112,6 +112,7 @@ As permissões são aplicadas **no banco** (RLS), não só na tela.
 | Formulário de interesse | Formulário vinculado à página (ver §4) |
 | Programação automática | Lista os próximos eventos publicados |
 | Contagem regressiva | Até uma data escolhida |
+| Card Eu Vou (Stories) | O visitante escolhe a foto, enquadra no círculo, digita o nome e baixa/compartilha um PNG 1080×1920 sobre a arte do evento (arte e posições configuráveis por bloco; arte padrão em `public/eu-vou/`). Montado no navegador, sem enviar a foto |
 | Perguntas frequentes (FAQ) | Lista de perguntas e respostas escritas no painel; expansíveis, com opção de primeira aberta e de abrir uma por vez; gera dados estruturados de FAQ para o Google |
 | Notícias | Cards só com título, subtítulo e imagem (e veículo/data opcionais); o clique abre a matéria externa em nova aba; primeira notícia em destaque, estilo portal |
 | Logos / patrocinadores | Grade de logos com links |

@@ -4,6 +4,13 @@ export function uid() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 }
 
+/** Arte padrão do card "Eu Vou" (servida em /public de cada site) e as posições medidas nela. */
+export const CARD_DEFAULT_ART = "/eu-vou/arte-padrao.webp";
+export const CARD_DEFAULT_LAYOUT = {
+  photo: { x: 530, y: 978, r: 203 },
+  name: { x: 535, y: 1249, w: 500, size: 58, color: "#4b1a4f" },
+};
+
 export const LAYOUTS: { value: SectionLayout; label: string; cols: number }[] = [
   { value: "1", label: "1 coluna", cols: 1 },
   { value: "1-1", label: "2 colunas (50/50)", cols: 2 },
@@ -45,6 +52,7 @@ export const BLOCK_LIBRARY: { type: BlockType; label: string; description: strin
   { type: "training", label: "Formulário de inscrição", description: "Nome, e-mail, telefone e CPF, sem login, com confirmação por e-mail", group: "Evento" },
   { type: "form", label: "Formulário de interesse", description: "Coleta interessados", group: "Evento" },
   { type: "schedule", label: "Programação automática", description: "Lista os eventos publicados", group: "Evento" },
+  { type: "cardmaker", label: "Card Eu Vou (Stories)", description: "O visitante monta o card com foto e nome e posta nos Stories", group: "Evento" },
   { type: "countdown", label: "Contagem regressiva", description: "Até uma data", group: "Evento" },
   { type: "spacer", label: "Espaçador", description: "Espaço em branco", group: "Estrutura" },
   { type: "divider", label: "Divisor", description: "Linha decorativa", group: "Estrutura" },
@@ -85,6 +93,15 @@ export const BLOCK_DEFAULTS: { [K in BlockType]: () => BlockMap[K] } = {
   training: () => ({ title: "Formulário de inscrição", intro: "Preencha seus dados. Você recebe a confirmação por e-mail.", buttonLabel: "Fazer inscrição", successMessage: "Inscrição recebida! Enviamos a confirmação para o seu e-mail." }),
   news: () => ({ items: [{ title: "Título da notícia", subtitle: "", image: "", url: "https://", source: "" }], columns: 3, featured: true }),
   logos: () => ({ title: "Apoio", items: [], grayscale: false }),
+  cardmaker: () => ({
+    art: "",
+    title: "Monte seu card personalizado",
+    intro: "Coloque sua foto e seu nome no card oficial do festival e poste nos Stories.",
+    handle: "@fest.primaveracultural",
+    buttonLabel: "Gerar meu card",
+    photo: { ...CARD_DEFAULT_LAYOUT.photo },
+    name: { ...CARD_DEFAULT_LAYOUT.name },
+  }),
   spacer: () => ({ size: "md" }),
   divider: () => ({ style: "flower" }),
 };

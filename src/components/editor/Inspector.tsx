@@ -3,11 +3,12 @@ import { useState } from "react";
 import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Copy, FileText, Images, Trash2 } from "lucide-react";
 import type { MediaItem } from "@/lib/media";
 import type { Block, BlockMap, BlockType, Section, SectionStyle } from "@/shared/types";
-import { LAYOUTS, blockLabel } from "@/shared/blocks";
+import { CARD_DEFAULT_LAYOUT, LAYOUTS, blockLabel } from "@/shared/blocks";
 import { videoEmbedUrl } from "@/shared/format";
 import { FrameButton, MediaField, MediaPickerModal } from "../MediaLibrary";
 import { FramedImage } from "@/shared/render/FramedImage";
 import { RichTextEditor } from "./RichTextEditor";
+import { CardLayoutEditor } from "./CardLayoutEditor";
 import { purgeMedia } from "@/app/(painel)/midia/actions";
 import { formatBytes } from "@/lib/media";
 import { ColorInput, DateTime, ListEditor, NumberField, Segmented, Select, Text, Toggle } from "./fields";
@@ -444,6 +445,24 @@ function BlockFields({ block, set, pageId }: { block: Block; set: (patch: Record
           <Text label="Texto do botão" value={p.buttonLabel} onChange={(v) => set({ buttonLabel: v })} />
           <Text label="Mensagem após enviar" multiline value={p.successMessage} onChange={(v) => set({ successMessage: v })} />
           <span className="adm-help">Pede nome, e-mail e telefone (sem login) e envia confirmação por e-mail. Use em páginas do tipo Capacitação; abra as inscrições e defina vagas em Configurações da página. As inscrições aparecem em Capacitações no menu do painel.</span>
+        </>
+      );
+    }
+    case "cardmaker": {
+      const p = block.props;
+      const photo = { ...CARD_DEFAULT_LAYOUT.photo, ...p.photo };
+      const name = { ...CARD_DEFAULT_LAYOUT.name, ...p.name };
+      return (
+        <>
+          <MediaField label="Arte do card (1080×1920)" value={p.art} onChange={(v) => set({ art: v })} aspect="9 / 16" fit="contain" help="PNG ou WebP vertical (Stories) com o círculo da foto transparente. Envie para a Mídia: imagens do Google Drive não podem ser usadas aqui. Vazio = arte padrão do festival." />
+          {p.art && <button type="button" className="adm-btn-ghost adm-btn-sm self-start" onClick={() => set({ art: "" })}>Usar a arte padrão</button>}
+          <CardLayoutEditor art={p.art} photo={photo} name={name} onChange={(patch) => set(patch)} />
+          <ColorInput label="Cor do nome" value={name.color} onChange={(v) => set({ name: { ...name, color: v || CARD_DEFAULT_LAYOUT.name.color } })} />
+          <Text label="Título" value={p.title} onChange={(v) => set({ title: v })} />
+          <Text label="Texto" multiline value={p.intro} onChange={(v) => set({ intro: v })} />
+          <Text label="Texto do botão" value={p.buttonLabel} onChange={(v) => set({ buttonLabel: v })} />
+          <Text label="Perfil para marcar" value={p.handle} onChange={(v) => set({ handle: v })} placeholder="@fest.primaveracultural" />
+          <span className="adm-help">O visitante escolhe a foto, enquadra, digita o nome e baixa ou compartilha o card nos Stories. Nada é enviado ao servidor. Teste na pré-visualização ao lado.</span>
         </>
       );
     }
